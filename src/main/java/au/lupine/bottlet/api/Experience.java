@@ -25,20 +25,18 @@ public final class Experience {
 
     /// @return The total experience of the specified player.
     public static int experience(@NonNull Player player) {
-        return experience(player.getLevel()) + Math.round(required(player.getLevel()) * player.getExp());
+        return player.calculateTotalExperiencePoints();
     }
 
     /// change the total experience of a player by the specified amount.
     public static void change(@NonNull Player player, int experience) {
-        experience += experience(player);
+        long total = (long) experience(player) + experience;
 
-        if (experience < 0) experience = 0;
+        if (total < 0) total = 0;
+        if (total > Integer.MAX_VALUE) total = Integer.MAX_VALUE;
 
-        double progress = progress(experience);
-        int level = (int) progress;
-
-        player.setLevel(level);
-        player.setExp((float) (progress - level));
+        player.setTotalExperience((int) total);
+        player.setExperienceLevelAndProgress((int) total);
     }
 
     /// @return The level equivalent to the specified experience amount, rounding down any progress towards the next level.

@@ -31,7 +31,8 @@ public final class BottletCommand {
 
     public static @NonNull LiteralCommandNode<CommandSourceStack> build() {
         return Commands.literal("bottlet")
-            .requires(source -> source.getSender().hasPermission("bottlet.command.bottlet"))
+            .requires(source -> source.getSender().hasPermission("bottlet.command.bottlet")
+                && (!(source.getSender() instanceof Player player) || !player.isDead()))
             .executes(context -> {
                 context.getSource().getSender().sendMessage(
                     Component.translatable(
@@ -46,7 +47,7 @@ public final class BottletCommand {
                 .executes(context -> {
                     Player player = (Player) context.getSource().getSender();
 
-                    int experience = 0;
+                    long experience = 0;
                     int bottles = 0;
 
                     PlayerInventory inventory = player.getInventory();
@@ -57,10 +58,8 @@ public final class BottletCommand {
                         if (stack.getType() != Material.EXPERIENCE_BOTTLE) continue;
 
                         int amount = stack.getAmount();
-                        experience += Bottle.stored(stack) * amount;
-
+                        experience += (long) Bottle.stored(stack) * amount;
                         bottles += amount;
-                        inventory.setItem(slot, null);
                     }
 
                     if (bottles == 0) {
@@ -68,13 +67,26 @@ public final class BottletCommand {
                         return 0;
                     }
 
-                    Bottle.give(player, experience, 1);
+                    if (experience < 0 || experience > Integer.MAX_VALUE) {
+                        player.sendMessage(Component.translatable("bottlet.command.bottlet.feedback.integer_overflow"));
+                        return 0;
+                    }
+
+                    for (int slot = 0; slot < inventory.getSize(); slot++) {
+                        ItemStack stack = inventory.getItem(slot);
+                        if (stack != null && stack.getType() == Material.EXPERIENCE_BOTTLE) {
+                            inventory.setItem(slot, null);
+                        }
+                    }
+
+                    int totalExperience = (int) experience;
+                    Bottle.give(player, totalExperience, 1);
                     player.sendMessage(
                         Component.translatable(
                             "bottlet.command.bottlet.convert.feedback.success",
                             Argument.string("bottles", Bottlet.pretty(bottles)),
                             Argument.tagResolver(Formatter.choice("bottle_count", bottles)),
-                            Argument.string("experience", Bottlet.pretty(experience))
+                            Argument.string("experience", Bottlet.pretty(totalExperience))
                         )
                     );
 
