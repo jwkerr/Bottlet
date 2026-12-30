@@ -26,11 +26,6 @@ public final class BottleListener implements Listener {
     public void on(@NonNull PlayerLaunchProjectileEvent event) {
         if (!(event.getProjectile() instanceof ThrownExpBottle thrown)) return;
 
-        if (event.getPlayer().isDead()) {
-            event.setCancelled(true);
-            return;
-        }
-
         if (Bottle.thrown(event.getPlayer())) return;
 
         event.setCancelled(true);
